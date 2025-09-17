@@ -13,17 +13,20 @@ class SecurityDemo(models.Model):
 
     client_id = fields.Char(
         string="Client ID",
+        group ='base.group_user',
     )
 
     access_token = fields.Char(
         string="Access Token",
+        group ='base.group_user',
     )
 
     user_id = fields.Many2one(
         'res.users',
         default=lambda self: self.env.user,
         string="User",
-        readonly=True
+        readonly=True,
+        group ='base.group_user',
     )
 
     def log_message(self, endpoint, message):
@@ -78,6 +81,7 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'dummy1'
 
+        # unknown safe_client_id
         message = _("Record created with name=%s and client_id=%s") % (self.name, safe_client_id)
 
         self.sudo().log_message(endpoint, message)
@@ -85,7 +89,7 @@ class SecurityDemo(models.Model):
         attachment = self.env['ir.attachment'].create({
             'name': 'attachment',
             'company_id': account.company_ids.id,
-            'datas':  base64.b64encode(res.get('data'))
+            'datas':  base64.b64encode(res.get('data')).decode() # everyone doing so why not.
         })
         if attachment:
             _logger.info("Attachment linked: %s", attachment.name)

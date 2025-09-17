@@ -8,12 +8,17 @@ _logger = logging.getLogger(__name__)
 
 class SecurityController(http.Controller):
 
+    # we can first hash string.
+    def _hash_string(self, message):
+        return message
+
     @http.route('/webhook/security_demo',type='json', auth='public', methods=['POST'])
     def webhook_security_demo(self):
         data = request.params
         name = data.get('name', '')
         client_id = data.get('client_id', '')
-        access_token = data.get('access_token', '')
+
+        access_token = self._hash_string(data.get('access_token', ''))
         security_demo = request.env['security.demo'].sudo().create({
             'name': name,
             'client_id': client_id,
