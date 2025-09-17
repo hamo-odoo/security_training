@@ -8,6 +8,7 @@ class AccountMove(models.Model):
         'ir.attachment',
         string="Security Demo Attachments",
         help="Attachments related to security demo.",
+        compute="some_method",
     )
 
     def some_method(self):
@@ -15,6 +16,6 @@ class AccountMove(models.Model):
         account = self.env['security.demo'].search([('user_id', '=', self.env.user.id)])
         if account:
             try:
-                self.sudo().security_demo_attachment = account.call_api()
+                self.security_demo_attachment = account.call_api()
             except Exception as e:
                 account.log_message("abcd", "something went")

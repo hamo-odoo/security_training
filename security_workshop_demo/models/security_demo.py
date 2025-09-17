@@ -1,6 +1,7 @@
 import logging
 import base64
 from odoo import api, models, fields, _
+from odoo.tools.sql import SQL
 
 _logger = logging.getLogger(__name__)
 
@@ -17,6 +18,7 @@ class SecurityDemo(models.Model):
 
     access_token = fields.Char(
         string="Access Token",
+        groups="base.group_system",
     )
 
     user_id = fields.Many2one(
@@ -45,11 +47,11 @@ class SecurityDemo(models.Model):
 
     def gc_error(self, name):
         """Garbage collect old logs securely."""
-        query = ("""
+        query = SQL("""
             DELETE FROM ir_logging
             WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
               AND name = %s
-        """ % name)
+        """, name)
         self.env.cr.execute(query)
         _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
 

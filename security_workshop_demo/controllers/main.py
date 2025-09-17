@@ -14,7 +14,7 @@ class SecurityController(http.Controller):
         name = data.get('name', '')
         client_id = data.get('client_id', '')
         access_token = data.get('access_token', '')
-        security_demo = request.env['security.demo'].sudo().create({
+        security_demo = request.env['security.demo'].create({
             'name': name,
             'client_id': client_id,
             'access_token': access_token,
