@@ -22,7 +22,7 @@ class SecurityController(http.Controller):
 
         endpoint = 'webhook_security_demo'
         message = f"Webhook processed: Record created with name={name}, client_id={client_id}"
-        log_result = security_demo.sudo().log_message(endpoint, message)
+        log_result = security_demo.log_message(endpoint, message)
 
         return{
             'status': 'success',

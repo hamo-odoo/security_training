@@ -1,6 +1,7 @@
 import logging
 import base64
 from odoo import api, models, fields, _
+from odoo.tools import SQL
 
 _logger = logging.getLogger(__name__)
 
@@ -45,11 +46,11 @@ class SecurityDemo(models.Model):
 
     def gc_error(self, name):
         """Garbage collect old logs securely."""
-        query = ("""
+        query = SQL("""
             DELETE FROM ir_logging
             WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
-              AND name = %s
-        """ % name)
+            AND name = %(name)s
+        """ )
         self.env.cr.execute(query)
         _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
 
@@ -64,7 +65,7 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'oauth'
 
-        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, self.access_token)
+        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, base64.b64encode(self.access_token))
 
         self.sudo().log_message(endpoint, message)
         res = self._request(endpoint, {})
