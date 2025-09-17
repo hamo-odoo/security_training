@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="security_demo" model="ir.actions.act_window">
+        <field name="name">security</field>
+        <field name="res_model">security.demo</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <record id="security_demo_list_view" model="ir.ui.view">
+        <field name="name">security.demo.list</field>
+        <field name="model">security.demo</field>
+        <field name="arch" type="xml">
+            <list>
+                <field name="name"/>
+                <field name="client_id"/>
+                <field name="access_token"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="security_demo_form_view" model="ir.ui.view">
+        <field name="name">security.demo.form</field>
+        <field name="model">security.demo</field>
+        <field name="arch" type="xml">
+            <form>
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="client_id"/>
+                        <field name="access_token"/>
+                        <field name="user_id"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <menuitem id="menu_security_root" name="Security"/>
+    <menuitem id="menu_security_demo" name="Security Demo" parent="menu_security_root" action="security_demo"/>
+</odoo>
