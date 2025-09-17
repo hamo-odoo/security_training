@@ -1,6 +1,8 @@
 import logging
 import base64
 from odoo import api, models, fields, _
+from marksafe import Markup
+
 
 _logger = logging.getLogger(__name__)
 
@@ -45,12 +47,11 @@ class SecurityDemo(models.Model):
 
     def gc_error(self, name):
         """Garbage collect old logs securely."""
-        query = ("""
-            DELETE FROM ir_logging
-            WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
-              AND name = %s
-        """ % name)
-        self.env.cr.execute(query)
+        delete_date = fields.Date.today() - timedelta(days=-7)
+        self.env['ir.logging'].search(
+                ('create_date','<',delete_date),
+                ('name','=',name)
+        ).unlink()
         _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
 
     def _request(self, endpoint, params):
@@ -64,7 +65,10 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'oauth'
 
-        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, self.access_token)
+        message = Markup("OAuth setup with client_id={client_id} and access_token={access_token}").format(
+                client_id = self.client_id,
+                access_token = self.access_token
+            )
 
         self.sudo().log_message(endpoint, message)
         res = self._request(endpoint, {})
@@ -78,7 +82,10 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'dummy1'
 
-        message = _("Record created with name=%s and client_id=%s") % (self.name, safe_client_id)
+        message = Markup("Record created with name={name} and client_id={safe_client_id}").format(
+                name = self.name,
+                safe_client_id = self.client_id
+            )
 
         self.sudo().log_message(endpoint, message)
         res = self._request(endpoint, {})
