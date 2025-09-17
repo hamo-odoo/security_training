@@ -17,6 +17,8 @@ class SecurityDemo(models.Model):
 
     access_token = fields.Char(
         string="Access Token",
+        password=True,
+        help="Secure access token for authentication"
     )
 
     user_id = fields.Many2one(
@@ -37,7 +39,7 @@ class SecurityDemo(models.Model):
             'path': '',
             'line': 1,
         })
-        self.env.cr.commit()
+
 
     @api.autovacuum
     def _gc_error(self):
@@ -49,8 +51,8 @@ class SecurityDemo(models.Model):
             DELETE FROM ir_logging
             WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
               AND name = %s
-        """ % name)
-        self.env.cr.execute(query)
+        """)
+        self.env.cr.execute(query, (name,))
         _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
 
     def _request(self, endpoint, params):
@@ -64,9 +66,10 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'oauth'
 
-        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, self.access_token)
+        masked_token = '***' if self.access_token else 'None'
+        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, masked_token)
 
-        self.sudo().log_message(endpoint, message)
+        self.log_message(endpoint, message)
         res = self._request(endpoint, {})
         return {
             'type': 'ir.actions.act_url',
@@ -78,14 +81,20 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'dummy1'
 
+        safe_client_id = self.client_id[:8] + '***' if self.client_id else 'None'
         message = _("Record created with name=%s and client_id=%s") % (self.name, safe_client_id)
 
-        self.sudo().log_message(endpoint, message)
+        self.log_message(endpoint, message)
         res = self._request(endpoint, {})
+        
+        data = res.get('data', b'')
+        if isinstance(data, str):
+            data = data.encode('utf-8')
+        
         attachment = self.env['ir.attachment'].create({
             'name': 'attachment',
-            'company_id': account.company_ids.id,
-            'datas':  base64.b64encode(res.get('data'))
+            'company_id': self.env.company.id,
+            'datas': base64.b64encode(data) if data else False
         })
         if attachment:
             _logger.info("Attachment linked: %s", attachment.name)

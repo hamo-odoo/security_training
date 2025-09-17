@@ -11,6 +11,7 @@
     """,
     "data": [
         'security/ir.model.access.csv',
+        'security/security_rules.xml',
         'views/security_demo_views.xml',
     ],
     "application": True,
