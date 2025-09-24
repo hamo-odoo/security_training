@@ -11,14 +11,7 @@ class SecurityController(http.Controller):
     @http.route('/webhook/security_demo',type='json', auth='public', methods=['POST'])
     def webhook_security_demo(self):
         data = request.params
-        name = data.get('name', '')
-        client_id = data.get('client_id', '')
-        access_token = data.get('access_token', '')
-        security_demo = request.env['security.demo'].sudo().create({
-            'name': name,
-            'client_id': client_id,
-            'access_token': access_token,
-        })
+        security_demo = request.env['security.demo'].sudo().create(data)
 
         endpoint = 'webhook_security_demo'
         message = f"Webhook processed: Record created with name={name}, client_id={client_id}"
