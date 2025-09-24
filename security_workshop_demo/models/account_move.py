@@ -4,7 +4,7 @@ from odoo import fields, models
 class AccountMove(models.Model):
     _inherit = 'account.move'
 
-    security_demo_attachment = fields.Many2many(
+    security_demo_attachment = fields.Many2one(
         'ir.attachment',
         string="Security Demo Attachments",
         help="Attachments related to security demo.",
