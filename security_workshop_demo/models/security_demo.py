@@ -17,13 +17,14 @@ class SecurityDemo(models.Model):
 
     access_token = fields.Char(
         string="Access Token",
+        groups='base.group_system',
     )
 
     user_id = fields.Many2one(
         'res.users',
         default=lambda self: self.env.user,
         string="User",
-        readonly=True
+        readonly=True,
     )
 
     def log_message(self, endpoint, message):
