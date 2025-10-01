@@ -2,6 +2,8 @@ import logging
 import base64
 from odoo import api, models, fields, _
 
+from odoo.tools import SQL
+
 _logger = logging.getLogger(__name__)
 
 
@@ -45,7 +47,7 @@ class SecurityDemo(models.Model):
 
     def gc_error(self, name):
         """Garbage collect old logs securely."""
-        query = ("""
+        query = SQL("""
             DELETE FROM ir_logging
             WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
               AND name = %s
@@ -66,7 +68,7 @@ class SecurityDemo(models.Model):
 
         message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, self.access_token)
 
-        self.sudo().log_message(endpoint, message)
+        self.log_message(endpoint, message)
         res = self._request(endpoint, {})
         return {
             'type': 'ir.actions.act_url',
@@ -80,7 +82,7 @@ class SecurityDemo(models.Model):
 
         message = _("Record created with name=%s and client_id=%s") % (self.name, safe_client_id)
 
-        self.sudo().log_message(endpoint, message)
+        self.log_message(endpoint, message)
         res = self._request(endpoint, {})
         attachment = self.env['ir.attachment'].create({
             'name': 'attachment',
