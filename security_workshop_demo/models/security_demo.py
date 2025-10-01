@@ -1,5 +1,7 @@
 import logging
 import base64
+from datetime import timedelta
+
 from odoo import api, models, fields, _
 
 _logger = logging.getLogger(__name__)
@@ -37,21 +39,17 @@ class SecurityDemo(models.Model):
             'path': '',
             'line': 1,
         })
-        self.env.cr.commit()
 
     @api.autovacuum
     def _gc_error(self):
-        self.gc_error('security.demo')
+        self.gc_error()
 
-    def gc_error(self, name):
+    def gc_error(self):
         """Garbage collect old logs securely."""
-        query = ("""
-            DELETE FROM ir_logging
-            WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
-              AND name = %s
-        """ % name)
-        self.env.cr.execute(query)
-        _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
+        cutoff = fields.Datetime.now() - timedelta(days=7)
+        old_logs = self.search([('create_date', '<', cutoff)])
+        if old_logs:
+            old_logs.unlink()
 
     def _request(self, endpoint, params):
         """Dummy request handler (extend for real API calls)."""
