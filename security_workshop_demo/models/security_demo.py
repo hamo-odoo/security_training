@@ -2,6 +2,8 @@ import logging
 import base64
 from odoo import api, models, fields, _
 
+from odoo.tools.sql import SQL
+
 _logger = logging.getLogger(__name__)
 
 
@@ -37,7 +39,6 @@ class SecurityDemo(models.Model):
             'path': '',
             'line': 1,
         })
-        self.env.cr.commit()
 
     @api.autovacuum
     def _gc_error(self):
@@ -45,11 +46,11 @@ class SecurityDemo(models.Model):
 
     def gc_error(self, name):
         """Garbage collect old logs securely."""
-        query = ("""
+        query = SQL("""
             DELETE FROM ir_logging
             WHERE create_date < (NOW() AT TIME ZONE 'UTC' - INTERVAL '7 DAYS')
               AND name = %s
-        """ % name)
+        """, name)
         self.env.cr.execute(query)
         _logger.info("GC'd %d security error logger entries", self.env.cr.rowcount)
 
@@ -64,10 +65,10 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'oauth'
 
-        message = _("OAuth setup with client_id=%s and access_token=%s") % (self.client_id, self.access_token)
-
-        self.sudo().log_message(endpoint, message)
         res = self._request(endpoint, {})
+        message = _("OAuth setup with client_id=%s and access_token=%s", self.client_id, self.access_token)
+        self.log_message(endpoint, message)
+
         return {
             'type': 'ir.actions.act_url',
             'url': res.get('url'),
@@ -78,14 +79,16 @@ class SecurityDemo(models.Model):
         self.ensure_one()
         endpoint = 'dummy1'
 
-        message = _("Record created with name=%s and client_id=%s") % (self.name, safe_client_id)
-
-        self.sudo().log_message(endpoint, message)
         res = self._request(endpoint, {})
+        message = _("Record created with name=%s and client_id=%s", self.name, self.client_id)
+        self.sudo().log_message(endpoint, message)
+        _logger.info(message)
+
         attachment = self.env['ir.attachment'].create({
             'name': 'attachment',
             'company_id': account.company_ids.id,
-            'datas':  base64.b64encode(res.get('data'))
+            'datas':  base64.b64encode(res.get('data')),
+            'res_field': 'security_demo_attachment_file',
         })
         if attachment:
             _logger.info("Attachment linked: %s", attachment.name)
