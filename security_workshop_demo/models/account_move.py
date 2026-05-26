@@ -13,7 +13,7 @@ class AccountMove(models.Model):
     )
     security_demo_attachment_file = fields.Binary(
         attachment=True,
-        string="PDF File",
+        string="Attachment File",
         copy=False,
     )
 
